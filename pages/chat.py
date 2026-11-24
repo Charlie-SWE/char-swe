@@ -114,16 +114,42 @@ def extract_text(data: dict) -> str:
     return "".join(parts)
 
 
-def ask_rocky(history: list[dict]) -> str:
-    payload = {
+# Context size
+max = 10
+previous_messages = [None] * max
+current = 0
+
+def generate_payload(text):
+    global previous_messages, max, current
+    if (max == None or current == None):
+        max = 10
+        current = 0
+        previous_messages[0] = text
+    else: 
+        previous_messages[current] = text
+        current = (current + 1) % max
+
+    append_str = "\nContext from previous messages:**\n"
+    for i,v in enumerate(previous_messages):
+        append_str += f"{i+1}. {v}\n"
+
+    text = text + append_str
+
+    return {
         "model": get_model(),
         "instructions": get_context(),
-        "input": history,
+        "input": text,
         "max_output_tokens": 2048,
         "store": False,
     }
+
+
+def ask_rocky(text: str) -> str:
     r = requests.post(
-        f"{BASE_URL}/responses", headers=HEADERS, json=payload, timeout=300
+        f"{BASE_URL}/responses",
+        headers=HEADERS,
+        json=generate_payload(text),
+        timeout=300,
     )
     try:
         data = r.json()
@@ -264,7 +290,7 @@ def init():
             scroll_down()
 
             try:
-                reply = await run.io_bound(ask_rocky, list(history))
+                reply = await run.io_bound(ask_rocky, prompt)
             except requests.exceptions.RequestException:
                 history.pop()
                 ui.notify("Connection error.", type="negative")

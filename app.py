@@ -13,6 +13,7 @@ from pages import (
     view_data,
     weather,
     xgboost,
+    previous_matches,
 )
 
 from src.components.Env import STORAGE_SECRET
@@ -50,6 +51,7 @@ def main():
     account.init()
     view_data.init()
     weather.init()
+    previous_matches.init()
     app.add_static_files("/assets", "assets")
 
     # Loads the favicon
