@@ -1,6 +1,7 @@
 from nicegui import ui, app
 from src.components.Database import db
 from src.components.Layout import frame, page_body, page_header
+from src.components.Auth import hash_password
 
 
 def init():
@@ -71,6 +72,79 @@ def init():
                 ui.button(
                     "Save Username",
                     on_click=change_username
+                )
+
+            def change_password():
+                current_password = current_password_input.value
+                new_password = new_password_input.value
+                confirm_password = confirm_password_input.value
+
+                if not current_password or not new_password or not confirm_password:
+                    ui.notify("Please fill in all password fields.", type="negative")
+                    return
+
+                if len(new_password) < 8:
+                    ui.notify("Password must be at least 8 characters long.", type="negative")
+                    return
+
+                if new_password != confirm_password:
+                    ui.notify("New passwords do not match.", type="negative")
+                    return
+
+                database = db()
+                cur = database.cursor()
+
+                cur.execute(
+                    "SELECT pass FROM User WHERE user_id = :user_id",
+                    {"user_id": app.storage.user["id"]}
+                )
+                result = cur.fetchone()
+
+                if result is None or hash_password(
+                    current_password, bytes.fromhex(result[0])[:32]
+                ) != result[0]:
+                    database.close()
+                    ui.notify("Current password is incorrect.", type="negative")
+                    return
+
+                new_password_hash = hash_password(new_password)
+
+                cur.execute(
+                    "UPDATE User SET pass = :password WHERE user_id = :user_id",
+                    {
+                        "password": new_password_hash,
+                        "user_id": app.storage.user["id"]
+                    }
+                )
+
+                database.commit()
+                database.close()
+
+                current_password_input.set_value("")
+                new_password_input.set_value("")
+                confirm_password_input.set_value("")
+
+                ui.notify("Password updated successfully!", type="positive")
+
+
+            with ui.card().classes("w-full"):
+                ui.label("Change Password").classes("text-lg font-semibold")
+
+                current_password_input = ui.input(
+                    "Current Password", password=True
+                ).classes("w-full")
+
+                new_password_input = ui.input(
+                    "New Password", password=True
+                ).classes("w-full")
+
+                confirm_password_input = ui.input(
+                    "Confirm New Password", password=True
+                ).classes("w-full")
+
+                ui.button(
+                    "Change Password",
+                    on_click=change_password
                 )
 
             ui.label("Appearance").classes("text-xl font-semibold")
