@@ -147,6 +147,22 @@ def init():
                     on_click=change_password
                 )
 
+
+            def delete_account():
+                database = db()
+                cur = database.cursor()
+
+                cur.execute(
+                    "DELETE FROM User WHERE user_id = :user_id",
+                    {"user_id": app.storage.user["id"]}
+                )
+
+                database.commit()
+                database.close()
+
+                app.storage.clear()
+                ui.navigate.to("/login")
+
             ui.label("Appearance").classes("text-xl font-semibold")
 
             async def save_dark_mode(e):
@@ -169,5 +185,30 @@ def init():
                 dark_mode_switch.set_value(saved_theme)
 
             ui.timer(0.5, load_saved_theme, once=True)
+
+            ui.label("Delete Account").classes("text-xl font-semibold text-red-600")
+
+            with ui.card().classes("w-full"):
+                ui.label("Permanently delete your account and associated chat history.")
+
+                with ui.dialog() as delete_dialog, ui.card():
+                    ui.label("Are you sure you want to delete your account?")
+                    ui.label("This action cannot be undone.")
+
+                    with ui.row():
+                        ui.button(
+                            "Cancel",
+                            on_click=delete_dialog.close
+                        )
+
+                        ui.button(
+                            "Yes, Delete Account",
+                            on_click=delete_account
+                        ).props("color=negative")
+
+                ui.button(
+                    "Delete Account",
+                    on_click=delete_dialog.open
+                ).props("color=negative")
 
     
