@@ -1,4 +1,5 @@
-from nicegui import ui
+from nicegui import ui, app
+from src.components.Database import db
 from src.components.Layout import frame, page_body, page_header
 
 
@@ -9,6 +10,12 @@ def init():
 
         with page_body():
             page_header("Settings", "Manage your application preferences.")
+
+            ui.label("Account Details").classes("text-xl font-semibold")
+            with ui.card().classes("w-full"):
+                ui.label("Username").classes("text-sm text-gray-500")
+
+                ui.label(app.storage.user.get("username", "Unknown")).classes("text-lg font-semibold")
 
             ui.label("Appearance").classes("text-xl font-semibold")
 
