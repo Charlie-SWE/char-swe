@@ -131,15 +131,15 @@ def init():
                 ui.label("Change Password").classes("text-lg font-semibold")
 
                 current_password_input = ui.input(
-                    "Current Password", password=True
+                    "Current Password", password=True, password_toggle_button=True
                 ).classes("w-full")
 
                 new_password_input = ui.input(
-                    "New Password", password=True
+                    "New Password", password=True, password_toggle_button=True
                 ).classes("w-full")
 
                 confirm_password_input = ui.input(
-                    "Confirm New Password", password=True
+                    "Confirm New Password", password=True, password_toggle_button=True
                 ).classes("w-full")
 
                 ui.button(
