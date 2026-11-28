@@ -160,7 +160,7 @@ def init():
                 database.commit()
                 database.close()
 
-                app.storage.clear()
+                app.storage.user.clear()
                 ui.navigate.to("/login")
 
             ui.label("Appearance").classes("text-xl font-semibold")
