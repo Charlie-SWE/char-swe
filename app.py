@@ -1,5 +1,5 @@
 import threading
-from nicegui import app, ui, core
+from nicegui import app, ui
 from fastapi import Request
 from fastapi.responses import RedirectResponse
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -56,7 +56,6 @@ def main():
     previous_matches.init()
     xgboost.init()
     account.init()
-    core.app.config.socket_io_js_transports = ["polling"]
     app.add_static_files("/assets", "assets")
 
     # Loads the favicon
