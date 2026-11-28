@@ -113,7 +113,7 @@ def register(username, password):
 
 # Logout
 def logout():
-    app.storage.clear()
+    app.storage.user.clear()
     ui.navigate.to("/login")
 
 # Creates a session for the current user
