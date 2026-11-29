@@ -8,6 +8,7 @@ from pages import (
     settings,
     chat,
     view_data,
+    roster,
     weather,
     xgboost,
 )
@@ -22,6 +23,7 @@ def main():
     settings.init()
     chat.init()
     view_data.init()
+    roster.init()
     weather.init()
     app.add_static_files("/assets", "assets")
 
