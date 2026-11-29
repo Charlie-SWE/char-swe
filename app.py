@@ -14,6 +14,7 @@ from pages import (
     settings,
     chat,
     view_data,
+    roster,
     weather,
     xgboost,
     previous_matches,
@@ -52,6 +53,7 @@ def main():
     settings.init()
     chat.init()
     view_data.init()
+    roster.init()
     weather.init()
     previous_matches.init()
     xgboost.init()

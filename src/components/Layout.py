@@ -11,6 +11,7 @@ NAV_ITEMS = [
     ("home", "Home", "home", "/"),
     ("calendar", "Calendar", "calendar_month", "/calendar"),
     ("data", "View Data", "table_chart", "/view-data"),
+    ("roster", "Current Roster", "groups", "/roster"),
     ("chat", "Chat", "smart_toy", "/chat"),
     ("weather", "Weather", "cloud", "/weather"),
     ("xgboost", "XGBoost", "insights", "/xgboost"),
