@@ -1,5 +1,5 @@
 from nicegui import ui
-
+from src.xgboost.xgboost_model import predict_match_score
 
 def section(title: str):
     ui.label(title).classes("font-mono-label gp-section")
@@ -114,6 +114,32 @@ def weather(details: dict):
                 ui.label(weather_info[i][1]).classes("gp-tile-value")
 
 
+def prediction(details: dict, game: dict):
+    info = details.get("info") or {}
+    ours_name = info.get("our_name", "Kent St.")
+    theirs_name = info.get("their_name", game["opponent"])
+
+    preds = predict_match_score(
+        our_team=ours_name,
+        opponent=theirs_name,
+        is_home=bool(game.get("home")),
+        game_date=game["date"],
+        weather=details.get("weather"),
+    )
+
+    if preds is None:
+        return
+
+    our_pred, their_pred = preds
+    section("PREDICTED SCORE")
+
+    with ui.element("div").classes("gp-tiles"):
+        for name, pred in ((ours_name, our_pred), (theirs_name, their_pred)):
+            with ui.column().classes("gp-tile gap-0"):
+                ui.label(name).classes("gp-tile-label")
+                with ui.row().classes("items-baseline gap-1 no-wrap"):
+                    ui.label(f"{round(pred)}").classes("gp-tile-value text-2xl")
+                    ui.label(f"({pred:.2f})").classes("text-xs opacity-70")
 # Shows the goals section
 def goals(details: dict, game: dict):
     section("GOALS")
@@ -250,6 +276,7 @@ def render_details(panel, game: dict, details: dict, on_close):
     with panel:
         header(game, details.get("info"), on_close)
         result(game, details.get("info"))
+        prediction(details, game)
         location(details)
         weather(details)
         goals(details, game)

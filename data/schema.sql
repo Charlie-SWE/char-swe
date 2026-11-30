@@ -4,7 +4,8 @@ PRAGMA foreign_keys = ON;
 
 create table Teams (
     team_id integer primary key,
-    team_name text not null
+    team_name text not null,
+    location text not null
 );
 
 create table Players (
@@ -23,7 +24,10 @@ create table Games (
     location text,
     home_score integer check (home_score >= 0),
     away_score integer check (away_score >= 0),
-    weather text, 
+    temp_max_f REAL,
+    temp_min_f REAL,
+    precip_in REAL,
+    wind_mph REAL,
     foreign key (home_team_id) references Teams(team_id),
     foreign key (away_team_id) references Teams(team_id)
 );
