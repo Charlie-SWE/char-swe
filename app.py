@@ -3,9 +3,12 @@ from fastapi import Request
 from fastapi.responses import RedirectResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 import threading
+
 from src.components.Colors import load_css
+from src.components.Env import STORAGE_SECRET
 
 from pages import (
+    account,
     landing,
     calendar,
     settings,
@@ -17,9 +20,6 @@ from pages import (
 )
 
 from src.components.Env import STORAGE_SECRET
-
-from pages import account, landing, calendar, settings, chat, view_data
-
 from src.tools.init_db import init_db
 
 # USER AUTHENTICATION
@@ -28,11 +28,15 @@ from src.tools.init_db import init_db
 # Non-authenticated users should be able to access these pages
 public_routes = {"/favicon.ico", "/login", "/register", "/"}
 
+# Non-authenticated users should be able to access paths with these prefixes
+# (/assets holds the static CSS used by the shared layout, including on /login)
+public_prefixes = ("/_nicegui", "/assets")
+
 @app.add_middleware
 class AuthMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
         path = request.url.path
-        if app.storage.user.get('authenticated') or path in public_routes or path.startswith('/_nicegui'):
+        if app.storage.user.get('authenticated') or path in public_routes or path.startswith(public_prefixes):
             return await call_next(request)
         return RedirectResponse(f'/login?redirect_to={path}')
 
@@ -52,6 +56,8 @@ def main():
     view_data.init()
     weather.init()
     previous_matches.init()
+    xgboost.init()
+    account.init()
     app.add_static_files("/assets", "assets")
 
     # Loads the favicon

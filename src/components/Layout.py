@@ -1,4 +1,5 @@
 from nicegui import ui, app
+from src.components.Auth import logout
 from src.components.Colors import (
     PrimaryDarkHex,
     PrimaryLightHex,
