@@ -68,7 +68,7 @@ def main():
     app.add_static_files("/assets", "assets")
 
     # Loads the favicon
-    ui.run(favicon="favicon.svg", storage_secret=STORAGE_SECRET, port=1976)
+    ui.run(favicon="favicon.svg", title="Gaffer", storage_secret=STORAGE_SECRET, port=1976)
 
 
 if __name__ in {"__main__", "__mp_main__"}:
