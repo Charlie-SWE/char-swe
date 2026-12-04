@@ -5,7 +5,7 @@ from src.components.Auth import hash_password
 
 
 def init():
-    @ui.page("/settings")
+    @ui.page("/settings", title="Settings | Gaffer")
     def settings_page():
         frame(active="settings")
 

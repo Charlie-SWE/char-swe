@@ -59,7 +59,7 @@ def step_header(number: str, title: str, subtitle: str):
 
 # registers the xgboost page route
 def init():
-    @ui.page("/xgboost")
+    @ui.page("/xgboost", title="XGBoost | Gaffer")
     def xgboost_page():
         frame("xgboost")
 
