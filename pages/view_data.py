@@ -29,7 +29,7 @@ def fetch_rows(sql: str, params: list) -> list[dict]:
 
 
 def init():
-    @ui.page("/view-data")
+    @ui.page("/view-data", title="View Data | Gaffer")
     def view_data_page():
         frame("data")
 

@@ -70,7 +70,7 @@ def where_text(game: dict) -> str:
 
 # The actual page stuff !!!
 def init():
-    @ui.page("/calendar")
+    @ui.page("/calendar", title="Calendar | Gaffer")
     def calendar_page():
         frame("calendar")
 

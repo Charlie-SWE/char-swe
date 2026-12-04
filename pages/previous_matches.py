@@ -156,7 +156,7 @@ def show_lineups(game, container):
 
 
 def init():
-    @ui.page("/previous_matches")
+    @ui.page("/previous_matches", title="Match History | Gaffer")
     def previous_matches_page():
         frame("history")
 
