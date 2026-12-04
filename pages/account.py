@@ -7,7 +7,7 @@ from src.components.Auth import login, register
 from fastapi.responses import RedirectResponse
 
 def init():
-    @ui.page('/login')
+    @ui.page('/login', title="Login | Gaffer")
     def login_page(redirect_to: str = ""):
         if ("authenticated" in app.storage.user):
             return RedirectResponse("/")
