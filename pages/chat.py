@@ -66,7 +66,7 @@ def thinking_row():
 
 
 def init():
-    @ui.page("/chat")
+    @ui.page("/chat", title="Chat | Gaffer")
     def chat_page():
         frame("chat")
 

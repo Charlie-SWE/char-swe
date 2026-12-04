@@ -11,7 +11,7 @@ from src.services.query_builder import (
 )
 
 def init():
-    @ui.page("/roster")
+    @ui.page("/roster", title="Current Roster | Gaffer")
     def roster_page():
         frame("roster")
         

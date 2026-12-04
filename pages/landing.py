@@ -48,7 +48,7 @@ ABOUT = [
 
 
 def init(get_user=lambda: None):
-    @ui.page("/")
+    @ui.page("/", title="Gaffer")
     def landing_page():
         user = get_user()
         frame("home", user)

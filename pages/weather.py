@@ -18,7 +18,7 @@ def coord(value) -> str:
 
 
 def init():
-    @ui.page("/weather")
+    @ui.page("/weather", title="Weather | Gaffer")
     def weather_page():
         frame("weather")
 
