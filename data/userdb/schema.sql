@@ -25,3 +25,27 @@ CREATE TABLE IF NOT EXISTS ChatMessage (
     PRIMARY KEY (message_id, session_id, user_id),
     FOREIGN KEY (session_id, user_id) REFERENCES ChatSession(session_id, user_id) ON DELETE CASCADE
 );
+
+-- Lineup Builder: team the page opens on for each user
+CREATE TABLE IF NOT EXISTS LineupPreference (
+    user_id int,
+    team_id int NOT NULL,
+
+    PRIMARY KEY (user_id),
+    FOREIGN KEY (user_id) REFERENCES User(user_id) ON DELETE CASCADE
+);
+
+-- Lineup Builder: saved lineups (history). slots is JSON: {"slot index": "player key"}
+CREATE TABLE IF NOT EXISTS SavedLineup (
+    lineup_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id int NOT NULL,
+    team_id int NOT NULL,
+    name varchar(64) NOT NULL,
+    formation varchar(16) NOT NULL,
+    slots text NOT NULL,
+    created_at DATETIME NOT NULL,
+    updated_at DATETIME NOT NULL,
+
+    UNIQUE (user_id, team_id, name),
+    FOREIGN KEY (user_id) REFERENCES User(user_id) ON DELETE CASCADE
+);

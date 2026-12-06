@@ -18,6 +18,7 @@ from pages import (
     weather,
     xgboost,
     previous_matches,
+    lineup_builder,
 )
 
 from src.tools.init_db import init_db
@@ -64,6 +65,7 @@ def main():
     weather.init()
     previous_matches.init()
     xgboost.init()
+    lineup_builder.init()
     account.init()
     app.add_static_files("/assets", "assets")
 
