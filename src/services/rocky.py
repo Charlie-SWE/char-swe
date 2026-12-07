@@ -7,18 +7,24 @@ from langchain_core.messages import (
     AIMessage,
     BaseMessage,
     HumanMessage,
+    ToolMessage,
     trim_messages,
 )
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 from langchain_openai import ChatOpenAI
 
-from src.components.Env import ROCKY_API_KEY
+from src.components.Env import OPENAI_KEY, OPENAI_MODEL, ROCKY_API_KEY, USE_CHATGPT
 from src.services.tools import TOOL_LIST
 
 BASE_URL = "https://rocky.cs.kent.edu/v1"
 
-# True if the user has a rocky API key
-HAS_KEY = ROCKY_API_KEY != ""
+# Name shown in the chat UI for the backend in use
+PROVIDER_NAME = "ChatGPT" if USE_CHATGPT else "Rocky"
+
+API_KEY = OPENAI_KEY if USE_CHATGPT else ROCKY_API_KEY
+
+# True if the user has an API key for the backend in use
+HAS_KEY = API_KEY != ""
 
 HEADERS = {"Authorization": f"Bearer {ROCKY_API_KEY}"}
 
@@ -41,6 +47,8 @@ _llm = None
 
 def get_model():
     global _model_id
+    if USE_CHATGPT:
+        return OPENAI_MODEL
     if _model_id is None:
         r = requests.get(f"{BASE_URL}/models", headers=HEADERS, timeout=30)
         r.raise_for_status()
@@ -53,10 +61,16 @@ def get_llm():
     global _llm
     if _llm is None:
         _llm = ChatOpenAI(
-            base_url=BASE_URL,
-            api_key=ROCKY_API_KEY,
+            # None means the default OpenAI endpoint
+            base_url=None if USE_CHATGPT else BASE_URL,
+            api_key=API_KEY,
             model=get_model(),
-            use_responses_api=True,
+            # ChatGPT uses Chat Completions so tool calls round-trip cleanly
+            # with store=False; Rocky needs the Responses API
+            use_responses_api=not USE_CHATGPT,
+            # gpt-6-luna only allows function tools on Chat Completions
+            # with reasoning turned off
+            reasoning_effort="none" if USE_CHATGPT else None,
             max_tokens=MAX_OUTPUT_TOKENS,
             store=False,
             timeout=300,
@@ -192,6 +206,9 @@ async def ask_rocky(prompt: str, history: list[dict], on_tool=None):
     # Can make a network call the first time, so it runs off the event loop
     llm = await asyncio.to_thread(get_llm)
 
+    if USE_CHATGPT:
+        return await ask_chatgpt(llm, prompt, history, on_tool)
+
     messages = PROMPT.invoke(
         {
             "context": CONTEXT,
@@ -227,3 +244,40 @@ async def ask_rocky(prompt: str, history: list[dict], on_tool=None):
         messages.append(HumanMessage(result))
 
     return "(Rocky kept calling tools without answering)"
+
+
+# ChatGPT supports real function calling, so it gets the tools directly
+# instead of the @tool{} text format Rocky needs
+async def ask_chatgpt(llm, prompt: str, history: list[dict], on_tool=None):
+    llm = llm.bind_tools(TOOL_LIST)
+
+    messages = PROMPT.invoke(
+        {
+            "context": CONTEXT,
+            "tools": (
+                f"Today's date is {date.today().isoformat()}. "
+                "Use your tools to look up games, stats, rosters and weather. "
+                "Never make up stats, scores or weather."
+            ),
+            "history": trim_history(to_messages(history)),
+            "prompt": prompt,
+        }
+    ).to_messages()
+
+    for _ in range(MAX_TOOL_ROUNDS):
+        reply = await llm.ainvoke(messages)
+        if not reply.tool_calls:
+            return reply.text or "(empty response)"
+
+        messages.append(reply)
+        for call in reply.tool_calls:
+            name = call["name"]
+            if name in TOOLS:
+                if on_tool is not None:
+                    on_tool(name)
+                result = await asyncio.to_thread(run_tool, name, call["args"])
+            else:
+                result = f"Unknown tool: {name}"
+            messages.append(ToolMessage(result, tool_call_id=call["id"]))
+
+    return "(ChatGPT kept calling tools without answering)"

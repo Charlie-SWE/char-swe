@@ -10,7 +10,7 @@ from src.components.Colors import (
 )
 from src.components.Layout import frame, page_body, page_header
 from src.components.Auth import create_session, log_message, fetch_session_names, fetch_messages_from_session, delete_session
-from src.services.rocky import HAS_KEY, ask_rocky
+from src.services.rocky import HAS_KEY, PROVIDER_NAME, ask_rocky
 
 
 # ---------- UI pieces ----------
@@ -166,7 +166,7 @@ def init():
             except (openai.APIConnectionError, requests.exceptions.RequestException):
                 ui.notify("Connection error.", type="negative")
             except openai.APIStatusError as e:
-                ui.notify(f"Rocky returned an error: {e.message}", type="negative")
+                ui.notify(f"{PROVIDER_NAME} returned an error: {e.message}", type="negative")
             else:
                 # Only save the turn once Rocky has answered, so the database
                 # and the in-memory history always match.
@@ -257,7 +257,7 @@ def init():
 
                                     # Tooltip when you hover over send without a rocky API key
                                     with send_btn:
-                                        ui.tooltip("No Rocky API key in the .env file")
+                                        ui.tooltip(f"No {PROVIDER_NAME} API key in the .env file")
 
                             ui.label("Rocky can make mistakes.").classes(
                                 "text-xs self-center"
