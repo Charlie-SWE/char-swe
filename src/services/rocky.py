@@ -15,14 +15,14 @@ from langchain_openai import ChatOpenAI
 from src.components.Env import ROCKY_API_KEY
 from src.services.tools import TOOL_LIST
 
-BASE_URL = "https://rocky.cs.kent.edu/v1"
+BASE_URL = "https://viper.cs.kent.edu/v1"
 
 # True if the user has a rocky API key
 HAS_KEY = ROCKY_API_KEY != ""
 
 HEADERS = {"Authorization": f"Bearer {ROCKY_API_KEY}"}
 
-# Max reply tokens 
+# Max reply tokens
 MAX_OUTPUT_TOKENS = 8192
 
 # Token budget
@@ -31,7 +31,7 @@ HISTORY_TOKEN_BUDGET = 6000
 # Who Rocky is. Game and player data comes from the tools in tools.py
 CONTEXT = (
     "You are Rocky, the assistant for the Kent State University soccer team. "
-    "When the user says \"we\" or \"us\", they mean Kent State."
+    'When the user says "we" or "us", they mean Kent State.'
 )
 
 
@@ -62,6 +62,7 @@ def get_llm():
             timeout=300,
         )
     return _llm
+
 
 # Holds no conversation state, so it is safe to share between users
 PROMPT = ChatPromptTemplate.from_messages(
@@ -136,7 +137,9 @@ def build_tool_prompt():
     lines.append("Example:")
     lines.append("User: How many goals has Jane Smith scored?")
     lines.append('You: @get_player_stats{"name": "Jane Smith"}')
-    lines.append('User: Tool result for get_player_stats: [{"first_name": "Jane", "last_name": "Smith", "goals": 4, "assists": 2}]')
+    lines.append(
+        'User: Tool result for get_player_stats: [{"first_name": "Jane", "last_name": "Smith", "goals": 4, "assists": 2}]'
+    )
     lines.append("You: Jane Smith has scored 4 goals, with 2 assists.")
 
     return "\n".join(lines)
@@ -150,7 +153,11 @@ def parse_tool_call(text):
 
     # If Rocky stops right after the @, ask it to write the call again
     if text == "@":
-        return "", None, "Your reply stopped after the @. Write the whole tool call again."
+        return (
+            "",
+            None,
+            "Your reply stopped after the @. Write the whole tool call again.",
+        )
 
     brace = text.find("{")
     if brace == -1:
