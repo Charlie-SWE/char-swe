@@ -15,7 +15,7 @@ from langchain_openai import ChatOpenAI
 from src.components.Env import ROCKY_API_KEY
 from src.services.tools import TOOL_LIST
 
-BASE_URL = "https://viper.cs.kent.edu/v1"
+BASE_URL = "https://rocky.cs.kent.edu/v1"
 
 # True if the user has a rocky API key
 HAS_KEY = ROCKY_API_KEY != ""
