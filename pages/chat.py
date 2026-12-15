@@ -15,6 +15,7 @@ from src.components.Auth import (
     fetch_session_names,
     fetch_messages_from_session,
     delete_session,
+    rename_session,
 )
 from src.services.rocky import HAS_KEY, ask_rocky
 import sqlite3
@@ -111,6 +112,25 @@ def init():
             nonlocal session_id
             session_id = populate_session_id
 
+        # The rename popup
+        renaming = {"id": None}
+
+        def open_rename(session):
+            renaming["id"] = session[0]
+            name_box.value = session[1] or ""
+            rename_dialog.open()
+
+        def save_name():
+            name = (name_box.value or "").strip()
+            if name:
+                rename_session(renaming["id"], name)
+                refresh_session_list()
+            rename_dialog.close()
+
+        with ui.dialog() as rename_dialog, ui.card():
+            name_box = ui.input("Chat name").props("maxlength=64")
+            ui.button("Save", on_click=save_name)
+
         def refresh_session_list():
             session_list.clear()
             session_names = fetch_session_names()
@@ -118,11 +138,14 @@ def init():
                 for session in session_names:
                     with ui.element("div").style("flex: column") as session_button:
                         ui.button(
-                            f"Unnamed Session {session[0]}",
+                            session[1] or f"Unnamed Session {session[0]}",
                             on_click=lambda s=session: populate_from_session(s[0]),
                         ).props("outline no-caps").style(
                             f"color:{PrimaryDarkHex}; border-radius:10px; font-weight:600"
                         )
+                        ui.button(
+                            icon="edit", on_click=lambda s=session: open_rename(s)
+                        ).props("flat dense")
                         ui.button(
                             "x",
                             on_click=lambda s=session, e=session_button: (

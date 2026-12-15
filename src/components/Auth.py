@@ -173,8 +173,9 @@ def fetch_session_names():
     cur = database.cursor()
     cur.execute(
         f"""
-        SELECT session_id
+        SELECT session_id, name
         FROM ChatSession
+        LEFT JOIN ChatName USING (session_id, user_id)
         WHERE user_id = :user_id
         ORDER BY session_time DESC
         """,
@@ -185,6 +186,15 @@ def fetch_session_names():
     result = cur.fetchall()
 
     return result
+
+# Renames a chat for the current user
+def rename_session(session_id, name):
+    database = db()
+    database.execute(
+        "INSERT OR REPLACE INTO ChatName (session_id, user_id, name) VALUES (?, ?, ?)",
+        (session_id, app.storage.user["id"], name),
+    )
+    database.commit()
 
 # Gets all messages from a given session
 def fetch_messages_from_session(session_id):

@@ -26,6 +26,16 @@ CREATE TABLE IF NOT EXISTS ChatMessage (
     FOREIGN KEY (session_id, user_id) REFERENCES ChatSession(session_id, user_id) ON DELETE CASCADE
 );
 
+-- Custom names for chats
+CREATE TABLE IF NOT EXISTS ChatName (
+    session_id int,
+    user_id int,
+    name varchar(64) NOT NULL,
+
+    PRIMARY KEY (session_id, user_id),
+    FOREIGN KEY (session_id, user_id) REFERENCES ChatSession(session_id, user_id) ON DELETE CASCADE
+);
+
 -- Lineup Builder: team the page opens on for each user
 CREATE TABLE IF NOT EXISTS LineupPreference (
     user_id int,
