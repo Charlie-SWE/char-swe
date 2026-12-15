@@ -47,6 +47,9 @@ def result_text(game: dict) -> str:
     # akes the games score look nice
     if game.get("score"):
         us, them = game["score"]
+        # Tries to properly show home and away games
+        if not game["home"]:
+            us, them = them, us
         outcome = "W" if us > them else "L" if us < them else "D"
         return f"{outcome} {us}-{them}"
 
