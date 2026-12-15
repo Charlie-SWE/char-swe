@@ -40,6 +40,9 @@ def result(game: dict, info: dict | None):
     # If the game has a score, show it!
     if game.get("score"):
         us, them = game["score"]
+        # Tries to properly show home and away games
+        if not game["home"]:
+            us, them = them, us
 
         # Calculates whether to show W L or D
         outcome = ""
