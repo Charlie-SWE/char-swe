@@ -5,15 +5,13 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
-    "pytest>=9.1.1",
-    "streamlit>=1.62.0",
     "requests",
     "python-dotenv",
+    "pandas",
+    "pytest>=9.1.1",
     "nicegui>=3.18.0",
     "xgboost>=3.4.1",
     "scikit-learn>=1.9.1",
-    "xgboost",
-    "scikit-learn",
     "langchain>=1.5.2",
     "langchain-openai>=1.8.5",
 ]
