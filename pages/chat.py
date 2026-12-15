@@ -9,11 +9,15 @@ from src.components.Colors import (
     SecondaryLightHex,
 )
 from src.components.Layout import frame, page_body, page_header
-from src.components.Auth import create_session, log_message, fetch_session_names, fetch_messages_from_session, delete_session
+from src.components.Auth import (
+    create_session,
+    log_message,
+    fetch_session_names,
+    fetch_messages_from_session,
+    delete_session,
+)
 from src.services.rocky import HAS_KEY, ask_rocky
-
-
-# ---------- UI pieces ----------
+import sqlite3
 
 
 def user_bubble(text: str):
@@ -97,13 +101,13 @@ def init():
             session_messages = fetch_messages_from_session(populate_session_id)
             for message in session_messages:
                 with messages:
-                    if (message[0] == "ai"):
+                    if message[0] == "ai":
                         bot_bubble(message[1])
                         history.append({"role": "assistant", "content": message[1]})
                     else:
                         user_bubble(message[1])
                         history.append({"role": "user", "content": message[1]})
-                
+
             nonlocal session_id
             session_id = populate_session_id
 
@@ -113,31 +117,44 @@ def init():
             with session_list:
                 for session in session_names:
                     with ui.element("div").style("flex: column") as session_button:
-                        ui.button(f"Unnamed Session {session[0]}", 
-                            on_click=lambda s = session: populate_from_session(s[0])
-                            ).props("outline no-caps").style(
-                            f"color:{PrimaryDarkHex}; border-radius:10px; font-weight:600")
-                        ui.button("x",
-                                    on_click=lambda s = session, e = session_button: (
-                                        on_delete_session(s[0]),
-                                        e.remove(e)
-                                    )
-                                    ).props("flat")
+                        ui.button(
+                            f"Unnamed Session {session[0]}",
+                            on_click=lambda s=session: populate_from_session(s[0]),
+                        ).props("outline no-caps").style(
+                            f"color:{PrimaryDarkHex}; border-radius:10px; font-weight:600"
+                        )
+                        ui.button(
+                            "x",
+                            on_click=lambda s=session, e=session_button: (
+                                on_delete_session(s[0]),
+                                e.remove(e),
+                            ),
+                        ).props("flat")
 
         async def send():
             prompt = (box.value or "").strip()
             if not prompt or busy["on"]:
                 return
-            busy["on"] = True
-            send_btn.disable()
-            box.value = ""
-            empty.set_visibility(False)
 
             # Create our session if it doesn't exist.
             nonlocal session_id
             if session_id == None:
-                session_id = create_session()
+                try:
+                    session_id = create_session()
+                except sqlite3.Error as e:
+                    print(f"Failed to create chat: {e!r}")
+                    ui.notify(
+                        "Failed to start the chat. Try signing out and logging back in.",
+                        type="negative",
+                    )
+                    return
                 refresh_session_list()
+
+            # Sets the busy stuff after the sessoin id is set
+            busy["on"] = True
+            send_btn.disable()
+            box.value = ""
+            empty.set_visibility(False)
 
             with messages:
                 user_bubble(prompt)
@@ -163,22 +180,32 @@ def init():
                 # Pass a copy of the earlier turns; the new prompt is sent
                 # separately so it isn't duplicated.
                 reply = await ask_rocky(prompt, list(history), on_tool=show_tool)
-            except (openai.APIConnectionError, requests.exceptions.RequestException):
+            except openai.APIConnectionError, requests.exceptions.RequestException:
                 ui.notify("Connection error.", type="negative")
             except openai.APIStatusError as e:
                 ui.notify(f"Rocky returned an error: {e.message}", type="negative")
+            except Exception as e:
+                print(f"Rocky Failed something: {e!r}")
+                ui.notify("Something went wrong. Please try again!", type="negative")
             else:
                 # Only save the turn once Rocky has answered, so the database
                 # and the in-memory history always match.
-                log_message(reply_session, prompt, "user")
-                log_message(reply_session, reply, "ai")
+                try:
+                    log_message(reply_session, prompt, "user")
+                    log_message(reply_session, reply, "ai")
+                except sqlite3.Error as e:
+                    print(f"Failed to save the chat!! : {e!r}")
+                    if session_id == reply_session:
+                        ui.notify("Failed to save this reply", type="warning")
                 if session_id == reply_session:
                     history.append({"role": "user", "content": prompt})
                     history.append({"role": "assistant", "content": reply})
                     with messages:
                         bot_bubble(reply)
             finally:
-                pending.delete()
+                # Deleting a new chat should stop the chat
+                if not pending.is_deleted:
+                    pending.delete()
                 busy["on"] = False
                 send_btn.enable()
                 scroll_down()
@@ -188,7 +215,7 @@ def init():
                 # Session history
                 with ui.column().style("overflow-y: auto") as session_list:
                     refresh_session_list()
-                            
+
                 # Chat interface
                 with ui.column().style("flex: 1"):
                     with ui.row().classes("w-full items-end justify-between no-wrap"):
@@ -196,11 +223,17 @@ def init():
                             "Chat",
                             "Ask about schedules, stats and recommendations.",
                         )
-                        ui.button("New chat", icon="add_comment", on_click=new_chat).props(
-                            "outline no-caps"
-                        ).style(f"color:{PrimaryDarkHex}; border-radius:10px; font-weight:600")
+                        ui.button(
+                            "New chat", icon="add_comment", on_click=new_chat
+                        ).props("outline no-caps").style(
+                            f"color:{PrimaryDarkHex}; border-radius:10px; font-weight:600"
+                        )
 
-                    with ui.column().classes("card w-full gap-0").style("min-height:540px"):
+                    with (
+                        ui.column()
+                        .classes("card w-full gap-0")
+                        .style("min-height:540px")
+                    ):
                         # Empty state
                         with ui.column().classes(
                             "w-full flex-grow items-center justify-center gap-3 p-10"
@@ -243,7 +276,9 @@ def init():
                                 )
                                 box.on("keydown.enter", lambda: send())
                                 send_btn = (
-                                    ui.button(icon="arrow_upward", on_click=lambda: send())
+                                    ui.button(
+                                        icon="arrow_upward", on_click=lambda: send()
+                                    )
                                     .props("unelevated round dense")
                                     .style(
                                         f"background:{PrimaryLightHex} !important; color:{SecondaryDarkHex}"
