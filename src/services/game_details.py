@@ -371,7 +371,14 @@ def get_game_details(game):
         return cache[game_id]
 
     home = game.get("home", False)
-    place = find_place(game)
+    failed = False
+    place = None
+
+    # Still loads stuff if doesn't find the place
+    try:
+        place = find_place(game)
+    except Exception:
+        failed = True
 
     # Builds all of the game details
     details = {
@@ -382,7 +389,6 @@ def get_game_details(game):
         "weather": None,
         "players": [],
     }
-    failed = False
 
     # Uses all of the helper functions to pull all of the game info
     try:

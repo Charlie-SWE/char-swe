@@ -130,13 +130,18 @@ def prediction(details: dict, game: dict):
     ours_name = info.get("our_name", "Kent St.")
     theirs_name = info.get("their_name", game["opponent"])
 
-    preds = predict_match_score(
-        our_team=ours_name,
-        opponent=theirs_name,
-        is_home=bool(game.get("home")),
-        game_date=game["date"],
-        weather=details.get("weather"),
-    )
+    # Catches if the prediction breaks
+    try:
+        preds = predict_match_score(
+            our_team=ours_name,
+            opponent=theirs_name,
+            is_home=bool(game.get("home")),
+            game_date=game["date"],
+            weather=details.get("weather"),
+        )
+    except Exception as e:
+        print(f"Failed to predict score {e!r}")
+        return
 
     if preds is None:
         return
