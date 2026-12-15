@@ -6,23 +6,28 @@ from sklearn.metrics import mean_squared_error
 
 filepath = "../../data/gaffer.db"
 
+
 def db_query(x_cols: str, y_col: str) -> pd.DataFrame:
     query = f"SELECT {x_cols}, {y_col} FROM PlayerGameStats"
-    
+
     with sqlite3.connect(filepath) as conn:
         df = pd.read_sql_query(query, conn)
-    
+
     return df
+
 
 class XGBoostModel:
     def __init__(self, X: pd.DataFrame, y: pd.Series):
         self.X = X
         self.y = y
-        self.model = xgb.XGBRegressor(objective='reg:squarederror', n_estimators=100, learning_rate=0.1)
-        
+        self.model = xgb.XGBRegressor(
+            objective="reg:squarederror", n_estimators=100, learning_rate=0.1
+        )
+
         self.X_train, self.X_test, self.y_train, self.y_test = train_test_split(
             self.X, self.y, test_size=0.2, random_state=42
         )
+
     def train_model(self):
         self.model.fit(self.X_train, self.y_train)
 
@@ -30,12 +35,14 @@ class XGBoostModel:
         predictions = self.model.predict(self.X_test)
         mse = mean_squared_error(self.y_test, predictions)
         return mse
+
     def make_prediction(self, input_features: pd.DataFrame):
         prediction_array = self.model.predict(input_features)
         return float(prediction_array[0])
 
-    def save_model(self, filepath: str = 'player_goals_xgb.json'):
+    def save_model(self, filepath: str = "player_goals_xgb.json"):
         self.model.save_model(filepath)
+
 
 from datetime import date
 
@@ -49,27 +56,39 @@ _game_model = None
 def _get_game_model() -> xgb.XGBRegressor:
     global _game_model
     if _game_model is None:
-        _game_model = xgb.XGBRegressor()
-        _game_model.load_model(GAME_MODEL_PATH)
+
+        # Saves the model after it loads so that we don't accidentally clear the model
+        model = xgb.XGBRegressor()
+        model.load_model(GAME_MODEL_PATH)
+        _game_model = model
+
     return _game_model
 
 
 # looks up a team id by name with a partial fallback
 def _find_team_id(conn: sqlite3.Connection, team_name: str) -> int | None:
     cur = conn.cursor()
-    cur.execute("SELECT team_id FROM Teams WHERE lower(team_name) = lower(?) LIMIT 1", (team_name,))
+    cur.execute(
+        "SELECT team_id FROM Teams WHERE lower(team_name) = lower(?) LIMIT 1",
+        (team_name,),
+    )
     row = cur.fetchone()
     if row:
         return row[0]
 
     cleaned = team_name.replace("St.", "State").strip()
-    cur.execute("SELECT team_id FROM Teams WHERE lower(team_name) LIKE lower(?) LIMIT 1", (f"%{cleaned}%",))
+    cur.execute(
+        "SELECT team_id FROM Teams WHERE lower(team_name) LIKE lower(?) LIMIT 1",
+        (f"%{cleaned}%",),
+    )
     row = cur.fetchone()
     return row[0] if row else None
 
 
 # gets the last 5 game goal average for a team's top scorer before a given date
-def _get_top_scorer_last5(conn: sqlite3.Connection, team_id: int | None, before_date: str) -> float:
+def _get_top_scorer_last5(
+    conn: sqlite3.Connection, team_id: int | None, before_date: str
+) -> float:
     if team_id is None:
         return 0.0
 
@@ -116,11 +135,14 @@ def predict_match_score(
     weather: dict | None,
 ) -> tuple[float, float] | None:
     if not weather or any(
-        weather.get(k) is None for k in ("max_temp", "min_temp", "precipitation", "wind_speed")
+        weather.get(k) is None
+        for k in ("max_temp", "min_temp", "precipitation", "wind_speed")
     ):
         return None
 
-    date_str = game_date.isoformat() if hasattr(game_date, "isoformat") else str(game_date)
+    date_str = (
+        game_date.isoformat() if hasattr(game_date, "isoformat") else str(game_date)
+    )
 
     with sqlite3.connect(DB_PATH) as conn:
         our_id = _find_team_id(conn, our_team)
@@ -135,10 +157,20 @@ def predict_match_score(
         "wind_mph": float(weather["wind_speed"]),
     }
 
-    features = pd.DataFrame([
-        {"is_home": 1 if is_home else 0, **base_weather, "top_scorer_last5_avg": our_avg},
-        {"is_home": 0 if is_home else 1, **base_weather, "top_scorer_last5_avg": opp_avg},
-    ])
+    features = pd.DataFrame(
+        [
+            {
+                "is_home": 1 if is_home else 0,
+                **base_weather,
+                "top_scorer_last5_avg": our_avg,
+            },
+            {
+                "is_home": 0 if is_home else 1,
+                **base_weather,
+                "top_scorer_last5_avg": opp_avg,
+            },
+        ]
+    )
 
     preds = _get_game_model().predict(features)
     our_pred = max(0.0, float(preds[0]))
