@@ -1,3 +1,11 @@
+import os
+from pathlib import Path
+
+# Make sure our current directory is our home directory, this would have fixed a lot of my bugs with setting up the server haha
+# This line also needs to be before the imports so that the .nicegui folder isn't in my root directory!!!
+# basically, dont move this line!
+os.chdir(Path(__file__).resolve().parent)
+
 import threading
 from nicegui import app, ui
 from fastapi import Request
@@ -70,7 +78,9 @@ def main():
     app.add_static_files("/assets", "assets")
 
     # Loads the favicon
-    ui.run(favicon="favicon.svg", title="Gaffer", storage_secret=STORAGE_SECRET, port=1976)
+    ui.run(
+        favicon="favicon.svg", title="Gaffer", storage_secret=STORAGE_SECRET, port=1976
+    )
 
 
 if __name__ in {"__main__", "__mp_main__"}:
