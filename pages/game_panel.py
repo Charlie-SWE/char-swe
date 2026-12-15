@@ -1,6 +1,7 @@
 from nicegui import ui
 from src.xgboost.xgboost_model import predict_match_score
 
+
 def section(title: str):
     ui.label(title).classes("font-mono-label gp-section")
 
@@ -63,6 +64,11 @@ def location(details: dict):
     section("LOCATION")
     place = details.get("place")
 
+    # If there isn't a location, just return (stops the annoying crash!)
+    if not place:
+        ui.label("Location unavailable").classes("gp-strong")
+        return
+
     # Says the place label in the ui row
     with ui.row().classes("items-center gap-2 no-wrap"):
         ui.label(place["label"]).classes("gp-strong")
@@ -82,6 +88,11 @@ def my_format(value, pattern: str):
 def weather(details: dict):
     section("WEATHER")
     weather = details.get("weather")
+
+    # If there isn't weather data, just return nothing (prevents annoying crash)
+    if not weather:
+        ui.label("Weather unavailable").classes("gp-strong")
+        return
 
     # Puts the weather icon and the label in a row
     with ui.row().classes("items-center gap-2 no-wrap"):
@@ -140,12 +151,19 @@ def prediction(details: dict, game: dict):
                 with ui.row().classes("items-baseline gap-1 no-wrap"):
                     ui.label(f"{round(pred)}").classes("gp-tile-value text-2xl")
                     ui.label(f"({pred:.2f})").classes("text-xs opacity-70")
+
+
 # Shows the goals section
 def goals(details: dict, game: dict):
-    section("GOALS")
 
     # Tries to pull the goal
     goals = details.get("goals")
+
+    # Prevents entire block from crashing if there aren't any goals
+    if not goals:
+        return
+
+    section("GOALS")
 
     info = details.get("info") or {}
     ours_name = info.get("our_name", "Kent St.")
